@@ -40,10 +40,16 @@ import androidx.compose.material3.CardDefaults
 import com.example.clinicamerakiapp.ui.theme.MerakiSurfaceVariant
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.rememberDatePickerState
 
 fun mensagemDoStatus(status: String): String {
         return when (status) {
@@ -77,10 +83,10 @@ fun StatusButton(
         }
     }
 }
-@OptIn(ExperimentalMaterial3Api::class) // Scaffold em TopAppBar api experimental
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    atendimentos: List<AtendimentoEntity>, // lista recebida pelo Flow
+    atendimentos: List<AtendimentoEntity>,
     statusAtendimentos: List<String>,
     evolucoes: List<String>,
     onStatusChange: (Int, String) -> Unit,
@@ -88,98 +94,227 @@ fun HomeScreen(
     onVerEvolucaoClick: (Int) -> Unit
 ) {
 
-    var deslocamentoDia by rememberSaveable {
-        mutableStateOf(0)
-    }
-
-    val textoDia = when (deslocamentoDia) {
-        0 -> "Hoje"
-        1 -> "Amanhã"
-        -1 -> "Ontem"
-        else -> if (deslocamentoDia > 0) {
-            "+$deslocamentoDia dias"
-        } else {
-            "$deslocamentoDia dias"
-        }
-    }
-
+    // Atendimento selecionado para lançar evolução
     var atendimentoSelecionado by rememberSaveable {
         mutableStateOf<Int?>(null)
     }
 
-    val snackbarHostState = remember {
-        SnackbarHostState()
-    }
-
+    // Texto digitado na evolução
     var textoEvolucao by rememberSaveable {
         mutableStateOf("")
     }
 
+    // Snackbar
+    val snackbarHostState = remember {
+        SnackbarHostState()
+    }
+
     val scope = rememberCoroutineScope()
-    // saír do teclado
+
+    // Controle do teclado
     val keyboardController = LocalSoftwareKeyboardController.current
-    // Perder o foco do teclado
     val focusManager = LocalFocusManager.current
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(0.dp)
+
+    // -----------------------------
+    // CONTROLE DE DATA
+    // -----------------------------
+
+    // Data de hoje com horário zerado
+    val hojeMillis = remember {
+        Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    // Data selecionada na tela
+    var dataSelecionadaMillis by rememberSaveable {
+        mutableStateOf(hojeMillis)
+    }
+
+    // Controla abertura do calendário
+    var mostrarCalendario by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    // Formatação visual da data
+    val formatadorData = remember {
+        SimpleDateFormat(
+            "dd/MM/yyyy",
+            Locale("pt", "BR")
+        )
+    }
+
+    val textoDia = formatadorData.format(dataSelecionadaMillis)
+
+
+    // Verifica se a data selecionada é hoje
+    val calendarioSelecionado = Calendar.getInstance().apply {
+        timeInMillis = dataSelecionadaMillis
+    }
+
+    val calendarioHoje = Calendar.getInstance().apply {
+        timeInMillis = hojeMillis
+    }
+
+    val dataEhHoje =
+        calendarioSelecionado.get(Calendar.YEAR) ==
+                calendarioHoje.get(Calendar.YEAR) &&
+                calendarioSelecionado.get(Calendar.DAY_OF_YEAR) ==
+                calendarioHoje.get(Calendar.DAY_OF_YEAR)
+
+    val quantidadeAtendimentos = if (dataEhHoje) {
+        atendimentos.size
+    } else {
+        0
+    }
+
+    // -----------------------------
+    // CALENDÁRIO
+    // -----------------------------
+
+    if (mostrarCalendario) {
+
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = dataSelecionadaMillis
+        )
+
+        DatePickerDialog(
+            onDismissRequest = {
+                mostrarCalendario = false
+            },
+
+            confirmButton = {
+
+                TextButton(
+                    onClick = {
+
+                        datePickerState.selectedDateMillis?.let { millis ->
+
+                            val calendario = Calendar.getInstance().apply {
+                                timeInMillis = millis
+
+                                set(Calendar.HOUR_OF_DAY, 0)
+                                set(Calendar.MINUTE, 0)
+                                set(Calendar.SECOND, 0)
+                                set(Calendar.MILLISECOND, 0)
+                            }
+
+                            dataSelecionadaMillis = calendario.timeInMillis
+                        }
+
+                        mostrarCalendario = false
+                    }
+                ) {
+                    Text("Selecionar")
+                }
+            },
+
+            dismissButton = {
+
+                TextButton(
+                    onClick = {
+                        mostrarCalendario = false
+                    }
+                ) {
+                    Text("Cancelar")
+                }
+            }
         ) {
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            DatePicker(
+                state = datePickerState
+            )
+        }
+    }
+
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+    ) {
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+
+            Text(
+                text = "Atendimentos do dia",
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
 
-                Text(
-                    text = "Atendimentos do dia",
-                    style = MaterialTheme.typography.titleLarge
-                )
+                // Dia anterior
+                IconButton(
+                    onClick = {
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        val calendario = Calendar.getInstance().apply {
+                            timeInMillis = dataSelecionadaMillis
+                            add(Calendar.DAY_OF_MONTH, -1)
+                        }
+
+                        dataSelecionadaMillis = calendario.timeInMillis
+                    }
                 ) {
 
-                    IconButton(
-                        onClick = {
-                            deslocamentoDia--
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Dia anterior"
-                        )
+                    Icon(
+                        imageVector = Icons.Default.ChevronLeft,
+                        contentDescription = "Dia anterior"
+                    )
+                }
+
+
+                // Abrir calendário
+                TextButton(
+                    onClick = {
+                        mostrarCalendario = true
                     }
+                ) {
 
                     Text(
                         text = textoDia,
                         style = MaterialTheme.typography.titleMedium
                     )
-
-                    IconButton(
-                        onClick = {
-                            deslocamentoDia++
-                        }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowForward,
-                            contentDescription = "Próximo dia"
-                        )
-                    }
                 }
 
+
+                // Próximo dia
+                IconButton(
+                    onClick = {
+
+                        val calendario = Calendar.getInstance().apply {
+                            timeInMillis = dataSelecionadaMillis
+                            add(Calendar.DAY_OF_MONTH, 1)
+                        }
+
+                        dataSelecionadaMillis = calendario.timeInMillis
+                    }
+                ) {
+
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = "Próximo dia"
+                    )
+                }
+            }
                 Text(
-                    text = "${atendimentos.size} atendimentos agendados",
+                    text = "$quantidadeAtendimentos atendimentos agendados",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                if (deslocamentoDia == 0) {
+                if (dataEhHoje) {
 
                     LazyColumn(
                         verticalArrangement = Arrangement.spacedBy(16.dp),
