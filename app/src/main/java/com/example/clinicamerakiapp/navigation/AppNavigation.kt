@@ -336,7 +336,8 @@ fun AppNavigation(
                             scope.launch {
                                 dao.atualizar(
                                     atendimento.copy(
-                                        evolucao = novoTexto
+                                        evolucao = novoTexto,
+                                        status = "Realizado"
                                     )
                                 )
                             }

@@ -37,6 +37,10 @@ import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.material3.CardDefaults
 import com.example.clinicamerakiapp.ui.theme.MerakiSurfaceVariant
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun EvolucaoScreen(
@@ -44,6 +48,22 @@ fun EvolucaoScreen(
     evolucao: String,
     status: String,
 ) {
+
+    val corStatus = when (status) {
+        "Realizado" -> MaterialTheme.colorScheme.tertiary
+        "Pendente" -> MaterialTheme.colorScheme.secondary
+        "Falta" -> MaterialTheme.colorScheme.error
+        "Cancelado" -> MaterialTheme.colorScheme.errorContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+
+    val corTextoStatus = when (status) {
+        "Realizado" -> MaterialTheme.colorScheme.onTertiary
+        "Pendente" -> MaterialTheme.colorScheme.onSecondary
+        "Falta" -> MaterialTheme.colorScheme.onError
+        "Cancelado" -> MaterialTheme.colorScheme.onErrorContainer
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     // variavel da foto
     var fotoBitmap by remember {
@@ -83,11 +103,9 @@ fun EvolucaoScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
+            // DADOS DO ATENDIMENTO
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MerakiSurfaceVariant
-                )
+                modifier = Modifier.fillMaxWidth()
             ) {
 
                 Column(
@@ -95,100 +113,107 @@ fun EvolucaoScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
 
-                    Text(
-                        text = atendimento.paciente,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-
-                    Text(
-                        text = "${atendimento.horario} • ${atendimento.especialidade}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    AssistChip(
-                        onClick = {},
-                        label = {
-                            Text("Status: $status")
-                        }
-                    )
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    Text(
-                        text = "Evolução",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = if (evolucao.isBlank()) {
-                            "Nenhuma evolução registrada."
-                        } else {
-                            evolucao
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-
-                    Text(
-                        text = "Registro da sessão",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-
-                    Text(
-                        text = "Você pode registrar uma foto opcional do seu atendimento junto ao paciente.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-
-                    Button(
-                        onClick = {
-                            cameraLauncher.launch(null)
-                        },
-                        modifier = Modifier.fillMaxWidth()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+
                         Text(
-                            if (fotoBitmap == null) {
-                                "Registrar foto"
-                            } else {
-                                "Tirar outra foto"
-                            }
+                            text = atendimento.paciente,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+
+                        Text(
+                            text = atendimento.horario,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
 
-                    if (fotoBitmap != null) {
+                    Text(
+                        text = atendimento.especialidade,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(4.dp)
+                    )
+
+                    Surface(
+                        color = corStatus,
+                        shape = MaterialTheme.shapes.small
+                    ) {
 
                         Text(
-                            text = "Foto registrada",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-
-                        Image(
-                            bitmap = fotoBitmap!!.asImageBitmap(),
-                            contentDescription = "Foto registrada no atendimento",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(200.dp),
-                            contentScale = ContentScale.Crop
+                            text = status,
+                            color = corTextoStatus,
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(
+                                horizontal = 12.dp,
+                                vertical = 6.dp
+                            )
                         )
                     }
+                }
+            }
+
+            HorizontalDivider()
+
+            // EVOLUÇÃO
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+
+                Text(
+                    text = "Evolução do atendimento",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text(
+                    text = evolucao.ifBlank {
+                        "Nenhuma evolução registrada."
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+
+            HorizontalDivider()
+
+            // REGISTRO DA SESSÃO
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+
+                Text(
+                    text = "Registro da sessão",
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                Text(
+                    text = "Você pode registrar uma foto opcional relacionada ao atendimento.",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+
+                Button(
+                    onClick = {
+                        cameraLauncher.launch(null)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Registrar foto")
+                }
+
+                if (fotoBitmap != null) {
+
+                    Image(
+                        bitmap = fotoBitmap!!.asImageBitmap(),
+                        contentDescription = "Foto registrada na sessão",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                        contentScale = ContentScale.Crop
+                    )
                 }
             }
         }

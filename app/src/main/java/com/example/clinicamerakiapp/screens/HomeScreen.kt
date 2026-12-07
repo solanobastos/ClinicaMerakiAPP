@@ -39,6 +39,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CardDefaults
 import com.example.clinicamerakiapp.ui.theme.MerakiSurfaceVariant
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 
 fun mensagemDoStatus(status: String): String {
         return when (status) {
@@ -83,6 +88,21 @@ fun HomeScreen(
     onVerEvolucaoClick: (Int) -> Unit
 ) {
 
+    var deslocamentoDia by rememberSaveable {
+        mutableStateOf(0)
+    }
+
+    val textoDia = when (deslocamentoDia) {
+        0 -> "Hoje"
+        1 -> "Amanhã"
+        -1 -> "Ontem"
+        else -> if (deslocamentoDia > 0) {
+            "+$deslocamentoDia dias"
+        } else {
+            "$deslocamentoDia dias"
+        }
+    }
+
     var atendimentoSelecionado by rememberSaveable {
         mutableStateOf<Int?>(null)
     }
@@ -119,215 +139,274 @@ fun HomeScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+
+                    IconButton(
+                        onClick = {
+                            deslocamentoDia--
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = "Dia anterior"
+                        )
+                    }
+
+                    Text(
+                        text = textoDia,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+
+                    IconButton(
+                        onClick = {
+                            deslocamentoDia++
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowForward,
+                            contentDescription = "Próximo dia"
+                        )
+                    }
+                }
+
                 Text(
                     text = "${atendimentos.size} atendimentos agendados",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                // espaçamento: 16dp → espaçamento padrão
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
 
-                    itemsIndexed(atendimentos) { index, atendimento ->
+                if (deslocamentoDia == 0) {
 
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MerakiSurfaceVariant
-                            )
-                        ) {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
 
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                        itemsIndexed(atendimentos) { index, atendimento ->
+
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MerakiSurfaceVariant
+                                )
                             ) {
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
 
-                                    Column(
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
 
-                                        Text(
-                                            text = atendimento.paciente,
-                                            style = MaterialTheme.typography.titleLarge
-                                        )
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+
+                                            Text(
+                                                text = atendimento.paciente,
+                                                style = MaterialTheme.typography.titleLarge
+                                            )
+
+                                            Text(
+                                                text = atendimento.especialidade,
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
 
                                         Text(
-                                            text = atendimento.especialidade,
-                                            style = MaterialTheme.typography.bodyMedium
+                                            text = atendimento.horario,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+
+                                    val statusAtual = statusAtendimentos[index]
+
+                                    val corStatus = when (statusAtual) {
+                                        "Realizado" -> MaterialTheme.colorScheme.tertiary
+                                        "Pendente" -> MaterialTheme.colorScheme.secondary
+                                        "Falta" -> MaterialTheme.colorScheme.error
+                                        "Cancelado" -> MaterialTheme.colorScheme.errorContainer
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
+                                    }
+
+                                    val corTextoStatus = when (statusAtual) {
+                                        "Realizado" -> MaterialTheme.colorScheme.onTertiary
+                                        "Pendente" -> MaterialTheme.colorScheme.onSecondary
+                                        "Falta" -> MaterialTheme.colorScheme.onError
+                                        "Cancelado" -> MaterialTheme.colorScheme.onErrorContainer
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+
+                                    Surface(
+                                        color = corStatus,
+                                        shape = MaterialTheme.shapes.small
+                                    ) {
+                                        Text(
+                                            text = statusAtual,
+                                            color = corTextoStatus,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            modifier = Modifier.padding(
+                                                horizontal = 12.dp,
+                                                vertical = 6.dp
+                                            )
                                         )
                                     }
 
                                     Text(
-                                        text = atendimento.horario,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.primary
+                                        text = mensagemDoStatus(statusAtual),
+                                        style = MaterialTheme.typography.bodyMedium
                                     )
-                                }
 
-                                val statusAtual = statusAtendimentos[index]
-
-                                val corStatus = when (statusAtual) {
-                                    "Realizado" -> MaterialTheme.colorScheme.tertiary
-                                    "Pendente" -> MaterialTheme.colorScheme.secondary
-                                    "Falta" -> MaterialTheme.colorScheme.error
-                                    "Cancelado" -> MaterialTheme.colorScheme.errorContainer
-                                    else -> MaterialTheme.colorScheme.surfaceVariant
-                                }
-
-                                val corTextoStatus = when (statusAtual) {
-                                    "Realizado" -> MaterialTheme.colorScheme.onTertiary
-                                    "Pendente" -> MaterialTheme.colorScheme.onSecondary
-                                    "Falta" -> MaterialTheme.colorScheme.onError
-                                    "Cancelado" -> MaterialTheme.colorScheme.onErrorContainer
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-
-                                Surface(
-                                    color = corStatus,
-                                    shape = MaterialTheme.shapes.small
-                                ) {
-                                    Text(
-                                        text = statusAtual,
-                                        color = corTextoStatus,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        modifier = Modifier.padding(
-                                            horizontal = 12.dp,
-                                            vertical = 6.dp
+                                    Button(
+                                        onClick = {
+                                            atendimentoSelecionado = index
+                                            textoEvolucao = ""
+                                        },
+                                        enabled = evolucoes[index].isBlank(),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            if (evolucoes[index].isBlank()) {
+                                                "Lançar evolução"
+                                            } else {
+                                                "Evolução lançada"
+                                            }
                                         )
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            onVerEvolucaoClick(index)
+                                        },
+                                        enabled = evolucoes[index].isNotBlank(),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Ver evolução")
+                                    }
+
+                                    HorizontalDivider(
+                                        color = MaterialTheme.colorScheme.outlineVariant
                                     )
-                                }
 
-                                Text(
-                                    text = mensagemDoStatus(
-                                        statusAtendimentos[index]
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-
-                                Button(
-                                    onClick = {
-                                        atendimentoSelecionado = index
-                                        textoEvolucao = ""
-                                    },
-                                    enabled = evolucoes[index].isBlank(),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
                                     Text(
-                                        if (evolucoes[index].isBlank()) {
-                                            "Lançar evolução"
-                                        } else {
-                                            "Evolução lançada"
-                                        }
-                                    )
-                                }
-
-                                OutlinedButton(
-                                    onClick = {
-                                        onVerEvolucaoClick(index)
-                                    },
-                                    enabled = evolucoes[index].isNotBlank(),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Ver evolução")
-                                }
-
-                                // linha divisoria
-                                HorizontalDivider(
-                                    color = MaterialTheme.colorScheme.outlineVariant
-                                )
-
-                                Text(
-                                    text = "Atualizar status",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-
-                                    StatusButton(
-                                        texto = "Realizado",
-                                        selecionado = statusAtual == "Realizado",
-                                        onClick = {
-                                            onStatusChange(index, "Realizado")
-
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
-
-                                                snackbarHostState.showSnackbar(
-                                                    "Status atualizado para Realizado"
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
+                                        text = "Atualizar status",
+                                        style = MaterialTheme.typography.titleMedium
                                     )
 
-                                    StatusButton(
-                                        texto = "Falta",
-                                        selecionado = statusAtual == "Falta",
-                                        onClick = {
-                                            onStatusChange(index, "Falta")
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
 
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                        StatusButton(
+                                            texto = "Realizado",
+                                            selecionado = statusAtual == "Realizado",
+                                            onClick = {
+                                                onStatusChange(index, "Realizado")
 
-                                                snackbarHostState.showSnackbar(
-                                                    "Status atualizado para Realizado"
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                                scope.launch {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                    snackbarHostState.showSnackbar(
+                                                        "Status atualizado para Realizado"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
+                                        StatusButton(
+                                            texto = "Falta",
+                                            selecionado = statusAtual == "Falta",
+                                            onClick = {
+                                                onStatusChange(index, "Falta")
 
-                                    StatusButton(
-                                        texto = "Cancelado",
-                                        selecionado = statusAtual == "Cancelado",
-                                        onClick = {
-                                            onStatusChange(index, "Cancelado")
+                                                scope.launch {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                    snackbarHostState.showSnackbar(
+                                                        "Status atualizado para Falta"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
 
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
 
-                                                snackbarHostState.showSnackbar(
-                                                    "Status atualizado para Realizado"
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                        StatusButton(
+                                            texto = "Cancelado",
+                                            selecionado = statusAtual == "Cancelado",
+                                            onClick = {
+                                                onStatusChange(index, "Cancelado")
 
-                                    StatusButton(
-                                        texto = "Pendente",
-                                        selecionado = statusAtual == "Pendente",
-                                        onClick = {
-                                            onStatusChange(index, "Pendente")
+                                                scope.launch {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                    snackbarHostState.showSnackbar(
+                                                        "Status atualizado para Cancelado"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
 
-                                            scope.launch {
-                                                snackbarHostState.currentSnackbarData?.dismiss()
+                                        StatusButton(
+                                            texto = "Pendente",
+                                            selecionado = statusAtual == "Pendente",
+                                            onClick = {
+                                                onStatusChange(index, "Pendente")
 
-                                                snackbarHostState.showSnackbar(
-                                                    "Status atualizado para Realizado"
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
+                                                scope.launch {
+                                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                                    snackbarHostState.showSnackbar(
+                                                        "Status atualizado para Pendente"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
                                 }
                             }
+                        }
+                    }
+
+                } else {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MerakiSurfaceVariant
+                        )
+                    ) {
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+
+                            Text(
+                                text = "Nenhum atendimento para este dia.",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+
+                            Text(
+                                text = "Navegue para outro dia para consultar os atendimentos.",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                         }
                     }
                 }
